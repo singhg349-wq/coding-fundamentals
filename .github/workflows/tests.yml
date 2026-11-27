@@ -1,0 +1,53 @@
+name: tests
+
+on: [push, pull_request]
+
+jobs:
+  c-systems:
+    name: C Systems & Valgrind
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Valgrind
+        run: sudo apt-get update && sudo apt-get install -y valgrind
+
+      - name: CPU Scheduler — Build & Valgrind
+        working-directory: cpu-scheduler-simulator
+        run: |
+          make CC=gcc
+          for w in "Workload Samples"/*.txt; do
+            valgrind --error-exitcode=1 --leak-check=full -q ./sched --policy=FCFS --in="$w"
+            valgrind --error-exitcode=1 --leak-check=full -q ./sched --policy=RR --quantum=2 --in="$w"
+          done
+          ./sched --policy=RR --quantum=2 --in="Workload Samples/workload1.txt" | tee out.txt
+          grep -q "System: ctx_switches=5, avgTAT=7.333, avgRESP=0.667" out.txt
+
+      - name: Hash Table & Postal Lookup — Build & Valgrind
+        working-directory: hash-table-postal-lookup
+        run: |
+          make testing
+          for t in test_ht test_resize test_update; do
+            valgrind --error-exitcode=1 --leak-check=full -q ./testing/$t
+          done
+          printf 'Edmonton\nCalgary\nNowhere\n' | valgrind --error-exitcode=1 --leak-check=full -q ./pcode cities.txt | tee out.txt
+          grep -q "T5J1A1,T6G2R3,T5K0L4,T6E5L8" out.txt
+
+  python-simulations:
+    name: Python Discrete-Event Simulations
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Bank Teller Queue Simulator — Unit Tests
+        working-directory: bank-teller-queue-simulator
+        run: python -m unittest -v
+
+      - name: War Card Game Simulator — Unit Tests
+        working-directory: war-card-game-simulator
+        run: python -m unittest -v

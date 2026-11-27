@@ -1,0 +1,19 @@
+# C build outputs
+*.o
+*.out
+out.txt
+cpu-scheduler-simulator/sched
+hash-table-postal-lookup/pcode
+hash-table-postal-lookup/testing/test_ht
+hash-table-postal-lookup/testing/test_resize
+hash-table-postal-lookup/testing/test_update
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
