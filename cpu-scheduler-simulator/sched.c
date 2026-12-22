@@ -467,7 +467,9 @@ int *simulate_rr(process_t *processes, int num_processes, int quantum,
         return NULL;
     }
 
-    queue = malloc(max_timeline_length * sizeof(int));
+    /* Every process is queued once on arrival and at most once more per tick it runs,
+     * so add num_processes: processes with no CPU time take queue slots but no ticks. */
+    queue = malloc((max_timeline_length + num_processes) * sizeof(int));
     if (queue == NULL) {
         free(timeline);
         return NULL;

@@ -39,6 +39,15 @@ jobs:
           if [ "$rc" -ne 1 ]; then echo "malformed line: expected exit 1, got $rc"; exit 1; fi
           ./sched --policy=FCFS --in="$empty" | grep -q "avgTAT=0.000"
 
+      - name: CPU Scheduler — Memory check with zero-length processes
+        working-directory: cpu-scheduler-simulator
+        run: |
+          gcc -std=c11 -g -fsanitize=address,undefined -fno-sanitize-recover=all sched.c -o sched_asan
+          zero=$(mktemp)
+          printf '0 0 0\n1 0 0\n2 0 0\n3 0 0\n' > "$zero"
+          ./sched_asan --policy=RR --quantum=1 --in="$zero"
+          ./sched_asan --policy=FCFS --in="$zero"
+
       - name: Hash Table & Postal Lookup — Build & Valgrind
         working-directory: hash-table-postal-lookup
         run: |
