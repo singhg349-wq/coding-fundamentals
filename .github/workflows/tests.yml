@@ -48,16 +48,6 @@ jobs:
           ./sched_asan --policy=RR --quantum=1 --in="$zero"
           ./sched_asan --policy=FCFS --in="$zero"
 
-      - name: Hash Table & Postal Lookup — Build & Valgrind
-        working-directory: hash-table-postal-lookup
-        run: |
-          make testing
-          for t in test_ht test_resize test_update; do
-            valgrind --error-exitcode=1 --leak-check=full -q ./testing/$t
-          done
-          printf 'Edmonton\nCalgary\nNowhere\n' | valgrind --error-exitcode=1 --leak-check=full -q ./pcode cities.txt | tee out.txt
-          grep -q "T5J1A1,T6G2R3,T5K0L4,T6E5L8" out.txt
-
   python-simulations:
     name: Python Discrete-Event Simulations
     runs-on: ubuntu-latest

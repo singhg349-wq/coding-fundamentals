@@ -2,20 +2,19 @@
 
 ![tests](https://github.com/singhg349-wq/coding-fundamentals/actions/workflows/tests.yml/badge.svg)
 
-Four foundational projects in **C** and **Python** focused on operating-system scheduling, memory-safe data structures, and discrete-event simulation. Every C program is verified leak-free under **Valgrind**, and every Python simulation includes an automated `unittest` suite using only the standard library.
+Three foundational projects in **C** and **Python** focused on operating-system scheduling and discrete-event simulation. The C program is verified leak-free under **Valgrind**, and every Python simulation includes an automated `unittest` suite using only the standard library.
 
 ## Projects at a Glance
 
 | Project | Language | Core Concepts | Build & Verify |
 |---|---|---|---|
 | [**CPU Scheduler Simulator**](cpu-scheduler-simulator/) | C, Make, Valgrind | First-Come, First-Served (FCFS) and Round Robin (RR) scheduling, array-based ready queue, mid-quantum arrivals, tick timeline, turnaround/response time, context switches | `cd cpu-scheduler-simulator && make && make valgrind` |
-| [**Hash Table & Postal Code Lookup**](hash-table-postal-lookup/) | C, Make, Valgrind | Open-addressing hash table with linear probing, tombstone deletion, integer load-factor resizing (`2/3` threshold), generic `void *` API, city-to-postal-code CLI | `cd hash-table-postal-lookup && make && make testing` |
 | [**Bank Teller Queue Simulator**](bank-teller-queue-simulator/) | Python (`unittest`) | Multi-server single-queue (FIFO) discrete-time simulation, custom command-language tokenizer, partial-cycle service and cumulative idle-time accounting | `cd bank-teller-queue-simulator && python3 -m unittest -v` |
 | [**War Card Game Simulator**](war-card-game-simulator/) | Python (`unittest`) | Object-oriented game engine (`Card`, `Deck`, `Pile`), total-ordering operator overloading, recursive tie (`war`) resolution, 52-card conservation tests across seeded runs | `cd war-card-game-simulator && python3 -m unittest -v` |
 
 ---
 
-## 1. C Systems & Data Structures
+## 1. C Systems
 
 ### [CPU Scheduler Simulator](cpu-scheduler-simulator/)
 
@@ -37,28 +36,6 @@ System: ctx_switches=5, avgTAT=7.333, avgRESP=0.667
 ```
 
 - **What it demonstrates:** Two-pass exact allocation for workload parsing, an $O(1)$ array-based ready queue, per-tick arrival checks inside the quantum loop so mid-slice arrivals enter the queue on time, and strict context-switch counting that excludes idle ticks.
-
----
-
-### [Hash Table & Postal Code Lookup](hash-table-postal-lookup/)
-
-A general-purpose open-addressing string-to-`void *` hash table (`ht.c` / `ht.h`) paired with a Canadian city-to-postal-code lookup tool (`pcode.c`) built strictly on the public interface.
-
-```sh
-cd hash-table-postal-lookup
-make
-make testing
-printf 'Edmonton\nCalgary\n' | ./pcode cities.txt
-```
-
-```text
-Edmonton
-T5J1A1,T6G2R3,T5K0L4,T6E5L8
-Calgary
-T2P1J9,T3A0E2
-```
-
-- **What it demonstrates:** Contiguous linear probing, tombstone (`DELETED`) slots that preserve probe chains while allowing slot reuse, integer-only load-factor checks (`(used + 1) * 3 > capacity * 2`) triggered on occupied-plus-tombstone count so heavy churn rehashes cleanly, and three dedicated Valgrind-checked test binaries (`test_ht`, `test_resize`, `test_update`).
 
 ---
 
@@ -95,7 +72,7 @@ python3 -m unittest -v
 ## Continuous Integration
 
 Every push and pull request runs [.github/workflows/tests.yml](.github/workflows/tests.yml) on Ubuntu:
-1. **C Systems & Valgrind:** Compiles both C projects with `gcc` and runs all policies, sample workloads, unit test binaries, and CLI pipelines under `valgrind --error-exitcode=1 --leak-check=full`.
+1. **C Systems & Valgrind:** Compiles the scheduler with `gcc` and runs both policies on the sample workloads under `valgrind --error-exitcode=1 --leak-check=full`, then checks bad input and zero-length processes.
 2. **Python Discrete-Event Simulations:** Runs the `unittest` suites for both Python projects across Python 3.10 and 3.12.
 
 ## License
