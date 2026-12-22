@@ -39,6 +39,14 @@ int main(void){
         printf("update failed\n");
     }
 
+    /* updating a key with the value it already holds must not free that value */
+    ht_insert(ht, "Calgary", found);
+    if (ht_lookup(ht, "Calgary") != found){
+        printf("same-value update failed\n");
+        ht_free(ht);
+        return 1;
+    }
+
     ht_free(ht);
     return 0;
 }

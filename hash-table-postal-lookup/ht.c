@@ -16,16 +16,15 @@
 /* computes hash index for a key within table capacity */
 
 static int hash_index(const char *s, int capacity){
-    int hash = 0;
+    /* unsigned arithmetic wraps instead of overflowing (undefined for int),
+     * so the result is always in 0..capacity-1 */
+    unsigned int hash = 0;
 
     while (*s != '\0'){
-        hash = hash * 31 + *s;
+        hash = hash * 31u + (unsigned char)*s;
         s++;
     }
-    if (hash < 0){
-        hash = -hash;
-    }
-    return hash % capacity;
+    return (int)(hash % (unsigned int)capacity);
 }
 
 static char *copy_key(const char *key){
@@ -152,7 +151,11 @@ void ht_insert(hashtable ht, char *key, void *value){
             }
         }
         else if (strcmp(ht->table[index].key, key) == 0){
-            free(ht->table[index].value);
+            /* the table owns the old value; if the caller passed the same
+             * pointer back in, freeing it would leave a dangling pointer */
+            if (ht->table[index].value != value){
+                free(ht->table[index].value);
+            }
             ht->table[index].value = value;
             return;
         }
