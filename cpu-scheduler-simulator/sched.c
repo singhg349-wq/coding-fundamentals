@@ -5,6 +5,7 @@
  */
 
 #include "sched.h"
+#include <limits.h>
 
 int main(int argc, char *argv[])
 {
@@ -57,6 +58,51 @@ int main(int argc, char *argv[])
     return EXIT_SUCCESS;
 }
 
+/* Returns 0 and stores the value if text is a positive int, otherwise -1. */
+static int parse_quantum(const char *text, int *value)
+{
+    char *end;
+    long n;
+
+    n = strtol(text, &end, 10);
+    if (*end != '\0' || n < 1 || n > INT_MAX) {
+        return -1;
+    }
+
+    *value = (int) n;
+    return 0;
+}
+
+/*
+ * Parses one workload line "pid arrival cpu_time".
+ * Returns 1 for a process line, 0 for a blank line, and -1 for an invalid line.
+ * Arrival and CPU time must not be negative.
+ */
+static int parse_process_line(const char *line, int *pid, int *arrival, int *cpu_time)
+{
+    int consumed;
+
+    if (line[strspn(line, " \t\r\n")] == '\0') {
+        return 0;
+    }
+
+    consumed = 0;
+    if (sscanf(line, "%d %d %d%n", pid, arrival, cpu_time, &consumed) != 3) {
+        return -1;
+    }
+
+    /* Only whitespace may follow the third number. */
+    if (line[consumed + strspn(line + consumed, " \t\r\n")] != '\0') {
+        return -1;
+    }
+
+    if (*arrival < 0 || *cpu_time < 0) {
+        return -1;
+    }
+
+    return 1;
+}
+
 int parsing(int argc, char *argv[], arguments_t *args)
 {
     int i;
@@ -99,10 +145,18 @@ int parsing(int argc, char *argv[], arguments_t *args)
         return -1;
     }
 
-    /* Round Robin requires a quantum value. */
-    if (strcmp(args->policy, "RR") == 0 && args->quantum == NULL) {
-        print_usage();
-        return -1;
+    /* Round Robin requires a quantum value, and it must be a positive integer. */
+    if (strcmp(args->policy, "RR") == 0) {
+        int quantum;
+
+        if (args->quantum == NULL) {
+            print_usage();
+            return -1;
+        }
+        if (parse_quantum(args->quantum, &quantum) == -1) {
+            fprintf(stderr, "Quantum must be a positive integer: %s\n", args->quantum);
+            return -1;
+        }
     }
 
     return 0;
@@ -117,34 +171,56 @@ process_t *read_processes(const char *filename, int *num_processes)
 {
     FILE *file;
     process_t *processes;
+    char line[256];
     int pid;
     int arrival;
     int cpu_time;
+    int status;
+    int line_number;
     int i;
 
     *num_processes = 0;
 
-    /* First pass: open the file and count how many process lines exist. */
+    /* First pass: open the file, check every line, and count the process lines. */
     file = fopen(filename, "r");
     if (file == NULL) {
         fprintf(stderr, "Error opening file: %s\n", filename);
         return NULL;
     }
 
-    while (fscanf(file, "%d %d %d", &pid, &arrival, &cpu_time) == 3) {
-        (*num_processes)++;
+    line_number = 0;
+
+    while (fgets(line, sizeof(line), file) != NULL) {
+        line_number++;
+
+        if (strchr(line, '\n') == NULL && !feof(file)) {
+            status = -1;
+        } else {
+            status = parse_process_line(line, &pid, &arrival, &cpu_time);
+        }
+
+        if (status == -1) {
+            fprintf(stderr, "Invalid line %d in %s: expected three non-negative integers "
+                    "(pid arrival cpu_time)\n", line_number, filename);
+            fclose(file);
+            return NULL;
+        }
+
+        if (status == 1) {
+            (*num_processes)++;
+        }
     }
 
     fclose(file);
 
-    /* Allocate exactly enough space for the number of processes counted. */
-    processes = malloc((*num_processes) * sizeof(process_t));
+    /* Allocate exactly enough space for the number of processes counted (at least one slot). */
+    processes = malloc((*num_processes > 0 ? *num_processes : 1) * sizeof(process_t));
     if (processes == NULL) {
         fprintf(stderr, "Memory allocation failed\n");
         return NULL;
     }
 
-    /* Second pass: reopen the file and store each process. */
+    /* Second pass: reopen the file and store each process (the file was already checked). */
     file = fopen(filename, "r");
     if (file == NULL) {
         fprintf(stderr, "Error opening file: %s\n", filename);
@@ -154,7 +230,11 @@ process_t *read_processes(const char *filename, int *num_processes)
 
     i = 0;
 
-    while (fscanf(file, "%d %d %d", &pid, &arrival, &cpu_time) == 3) {
+    while (fgets(line, sizeof(line), file) != NULL) {
+        if (parse_process_line(line, &pid, &arrival, &cpu_time) != 1) {
+            continue;
+        }
+
         processes[i].pid = pid;
         processes[i].arrival = arrival;
         processes[i].cpu_time = cpu_time;
@@ -341,8 +421,9 @@ void print_metrics(const process_t *processes, int num_processes,
 
     context_switches = count_context_switches(timeline, timeline_length);
 
-    avg_turnaround = (double) total_turnaround / num_processes;
-    avg_response = (double) total_response / num_processes;
+    /* An empty workload has no processes, so both averages are reported as 0. */
+    avg_turnaround = num_processes > 0 ? (double) total_turnaround / num_processes : 0.0;
+    avg_response = num_processes > 0 ? (double) total_response / num_processes : 0.0;
 
     printf("System: ctx_switches=%d, avgTAT=%.3f, avgRESP=%.3f\n",
            context_switches,

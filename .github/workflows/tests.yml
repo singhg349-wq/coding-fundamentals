@@ -22,6 +22,23 @@ jobs:
           ./sched --policy=RR --quantum=2 --in="Workload Samples/workload1.txt" | tee out.txt
           grep -q "System: ctx_switches=5, avgTAT=7.333, avgRESP=0.667" out.txt
 
+      - name: CPU Scheduler — Rejects bad input
+        working-directory: cpu-scheduler-simulator
+        run: |
+          rc=0
+          for q in 0 -1 abc; do
+            rc=0
+            ./sched --policy=RR --quantum=$q --in="Workload Samples/workload1.txt" > /dev/null 2>&1 || rc=$?
+            if [ "$rc" -ne 1 ]; then echo "quantum $q: expected exit 1, got $rc"; exit 1; fi
+          done
+          bad=$(mktemp)
+          empty=$(mktemp)
+          printf '0 0 7\n1 x 4\n' > "$bad"
+          rc=0
+          ./sched --policy=FCFS --in="$bad" > /dev/null 2>&1 || rc=$?
+          if [ "$rc" -ne 1 ]; then echo "malformed line: expected exit 1, got $rc"; exit 1; fi
+          ./sched --policy=FCFS --in="$empty" | grep -q "avgTAT=0.000"
+
       - name: Hash Table & Postal Lookup — Build & Valgrind
         working-directory: hash-table-postal-lookup
         run: |

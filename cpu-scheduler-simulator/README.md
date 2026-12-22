@@ -30,12 +30,12 @@ This compiles the simulator into an executable named `sched`.
 ```
 
 - `--policy` — `FCFS` or `RR`
-- `--quantum` — required only for `RR`, sets the time slice length
+- `--quantum` — required only for `RR`; a positive integer that sets the time slice length
 - `--in` — path to the workload file
 
 ### Workload file format
 
-Each line represents one process: `pid arrival_time cpu_burst_time`
+Each line represents one process: `pid arrival_time cpu_burst_time`. Blank lines are skipped. Any other line must hold exactly three non-negative integers, or the program stops and reports the line number.
 
 ```
 0 0 7
