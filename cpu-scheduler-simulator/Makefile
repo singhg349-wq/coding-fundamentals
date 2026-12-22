@@ -2,7 +2,7 @@
 # File Name: Makefile
 # Description: Builds and tests the scheduler.
 
-CC = gcc-13
+CC = gcc
 CFLAGS = -std=c11 -Wall -Wextra -pedantic
 TARGET = sched
 SRC = sched.c

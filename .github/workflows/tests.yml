@@ -14,7 +14,7 @@ jobs:
       - name: CPU Scheduler — Build & Valgrind
         working-directory: cpu-scheduler-simulator
         run: |
-          make CC=gcc
+          make
           for w in "Workload Samples"/*.txt; do
             valgrind --error-exitcode=1 --leak-check=full -q ./sched --policy=FCFS --in="$w"
             valgrind --error-exitcode=1 --leak-check=full -q ./sched --policy=RR --quantum=2 --in="$w"

@@ -23,7 +23,7 @@ Simulates how a single CPU executes a workload of processes (`pid arrival_time c
 
 ```sh
 cd cpu-scheduler-simulator
-make CC=gcc
+make
 ./sched --policy=RR --quantum=2 --in="Workload Samples/workload1.txt"
 ```
 

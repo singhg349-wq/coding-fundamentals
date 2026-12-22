@@ -118,6 +118,9 @@ def banking_simulation(commands):
             for teller in tellers:
                 print(teller)
 
+        else:
+            raise ValueError(f"unknown command: {action}")
+
 
 # Example commands, used when no command file is given
 EXAMPLE_COMMANDS = [
@@ -139,4 +142,9 @@ if __name__ == "__main__":
         commands = [line.strip() for line in source if line.strip()]
     else:
         commands = EXAMPLE_COMMANDS
-    banking_simulation(commands)
+    try:
+        banking_simulation(commands)
+    except (ValueError, IndexError) as err:
+        # A missing number raises IndexError; a bad or negative one raises ValueError
+        reason = "a command is missing its number" if isinstance(err, IndexError) else err
+        sys.exit(f"Invalid command: {reason}")

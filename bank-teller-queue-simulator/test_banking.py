@@ -65,6 +65,10 @@ class SimulationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             run(["call 1", "add -3"])
 
+    def test_unknown_command_is_reported(self):
+        with self.assertRaises(ValueError):
+            run(["call 1", "serve 3"])
+
 
 if __name__ == "__main__":
     unittest.main()
