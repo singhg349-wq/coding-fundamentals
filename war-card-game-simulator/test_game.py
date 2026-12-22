@@ -17,6 +17,12 @@ class CardTests(unittest.TestCase):
         self.assertEqual(Card('A', 'H'), Card('A', 'H'))
         self.assertNotEqual(Card('A', 'H'), Card('A', 'D'))
 
+    def test_comparing_with_non_card(self):
+        self.assertNotEqual(Card('A', 'S'), None)
+        self.assertNotEqual(Card('A', 'S'), 'Ace of Spades')
+        with self.assertRaises(TypeError):
+            Card('A', 'S') < 5
+
     def test_value_ignores_suit(self):
         self.assertEqual(Card('Q', 'C').value(), Card('Q', 'S').value())
 

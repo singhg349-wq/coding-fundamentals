@@ -43,9 +43,13 @@ class Card:
     # Full ordering: rank first, suit as the tiebreaker. Used for sorting and
     # for finding the highest card in a pile.
     def __eq__(self, other):
+        if not isinstance(other, Card):
+            return NotImplemented
         return self.rank == other.rank and self.suit == other.suit
 
     def __lt__(self, other):
+        if not isinstance(other, Card):
+            return NotImplemented
         if self.rank == other.rank:
             return self.Suits[self.suit] < self.Suits[other.suit]
         return self.Ranks[self.rank] < self.Ranks[other.rank]
