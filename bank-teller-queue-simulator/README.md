@@ -63,7 +63,7 @@ Teller: 1 Total service time: 10
 Teller: 2 Total service time: 12
 ```
 
-Teller 0 finishes its 5-unit customer one unit into the first 6-unit cycle, then has nobody to serve in the second cycle: 7 idle units out of 12, or 58.33%.
+Teller 0 finishes its 5-unit customer with one unit of the first 6-unit cycle left over, then has nobody to serve in the second cycle: 7 idle units out of 12, or 58.33%.
 
 ## How it works
 

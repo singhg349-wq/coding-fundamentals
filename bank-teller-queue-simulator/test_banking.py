@@ -52,6 +52,19 @@ class SimulationTests(unittest.TestCase):
         out = run(["call   1", "add  4", "service 2 ", "status"])
         self.assertIn("Teller: 0 Total service time: 2", out)
 
+    def test_recall_starts_a_new_clock(self):
+        # Tellers created by a second "call" must not be charged for earlier time
+        out = run(["call 1", "add 4", "service 4", "call 1", "service 4", "status"])
+        service, idle = last_status(out)
+        self.assertEqual(service, {"0": 0})
+        self.assertAlmostEqual(idle["0"], 100.0)
+
+    def test_negative_times_are_rejected(self):
+        with self.assertRaises(ValueError):
+            run(["call 1", "add 3", "service -2"])
+        with self.assertRaises(ValueError):
+            run(["call 1", "add -3"])
+
 
 if __name__ == "__main__":
     unittest.main()

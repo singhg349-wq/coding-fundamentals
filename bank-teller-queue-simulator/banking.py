@@ -46,6 +46,14 @@ class Teller:
         return self.current_customer_time is None
 
 
+def non_negative(text):
+    #Parse a time value; negative times would make service totals negative.
+    value = int(text)
+    if value < 0:
+        raise ValueError(f"time must not be negative: {text}")
+    return value
+
+
 def banking_simulation(commands):
     #Simulate the bank service system based on given commands.
     tellers = []
@@ -74,13 +82,15 @@ def banking_simulation(commands):
             num_tellers = int(parts[1])
             tellers = [Teller(str(i)) for i in range(num_tellers)]
             idle_times = {teller.get_name(): 0 for teller in tellers}
+            # New tellers start a new clock, so earlier time is not counted as their idle time
+            total_time = 0
 
         elif action == "add":
-            for time in map(int, parts[1:]):
+            for time in map(non_negative, parts[1:]):
                 queue.put(time)
 
         elif action == "service":
-            cycle_time = int(parts[1])
+            cycle_time = non_negative(parts[1])
             for teller in tellers:
                 if teller.is_available() and not queue.empty():
                     try:
