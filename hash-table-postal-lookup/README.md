@@ -42,11 +42,11 @@ printf 'Edmonton\nCalgary\n' | ./pcode cities.txt
 The program loads the file, then reads city names from standard input (one per line) and prints the postal codes on file for each, comma-separated:
 
 ```
-Edmonton
 T5J1A1,T6G2R3,T5K0L4,T6E5L8
-Calgary
 T2P1J9,T3A0E2
 ```
+
+The city names are not echoed; each query line prints one line of postal codes.
 
 Typing a city with no matches on file just produces no output for that line.
 
@@ -86,7 +86,7 @@ All three pass cleanly under Valgrind with zero leaks and zero errors. GitHub Ac
 
 - **`used` vs `size`**: the table tracks two counts — `size` (currently occupied slots) and `used` (occupied *or* tombstoned slots). Resizing is triggered off `used`, not `size`, because a table full of tombstones from heavy insert/delete churn still needs to be resized (or really, rebuilt) even though it may have very few *live* entries — otherwise a pathological insert/delete pattern could turn every lookup into a near-linear scan through tombstones.
 
-- **Duplicate-key insert frees the old value**: `ht_insert` checks for an existing key along the probe chain before falling back to inserting new, and if found, frees the old value before overwriting it with the new one. This keeps a repeated insert of the same key from silently leaking whatever was there before.
+- **Duplicate-key insert frees the old value**: `ht_insert` checks for an existing key along the probe chain before falling back to inserting new, and if found, frees the old value before overwriting it with the new one. This keeps a repeated insert of the same key from silently leaking whatever was there before. If the new value is the same pointer as the old one, nothing is freed.
 
 - **Separation between the hash table and the application**: `pcode.c` never touches the hash table's internal `struct ht` — it only uses the functions declared in `ht.h`. The city → postal-code mapping problem needed one key to hold *multiple* values, so `pcode.c` solves that on its own side by storing a small linked list (`code_list`) as the hash table's value type, rather than changing the hash table itself to support multi-value keys. This keeps the hash table generic and reusable for anything, not just this one lookup problem.
 
